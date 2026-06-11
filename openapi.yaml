@@ -1,0 +1,1596 @@
+openapi: 3.1.0
+info:
+  title: Real-Time Fraud Detection System API
+  version: 1.0.0
+  description: |
+    API for real-time fraud detection and prevention in financial transactions.
+    
+    ## Features
+    - Real-time transaction authorization (<100ms)
+    - Fraud risk scoring and detection
+    - Alert management and investigation
+    - Compliance reporting
+    - Rule management
+    - ML-based anomaly detection
+    
+    ## Authentication
+    All endpoints require JWT Bearer token authentication except `/auth/*` endpoints.
+    Include token in `Authorization: Bearer <token>` header.
+    
+  contact:
+    name: API Support
+    email: api-support@frauddetection.example.com
+  license:
+    name: Proprietary
+    
+servers:
+  - url: https://api.frauddetection.example.com/api/v1
+    description: Production server
+  - url: https://staging-api.frauddetection.example.com/api/v1
+    description: Staging server
+  - url: http://localhost:8000/api/v1
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: User authentication and authorization
+  - name: Transactions
+    description: Transaction processing and management
+  - name: Alerts
+    description: Fraud alert management
+  - name: Decisions
+    description: Transaction decision management
+  - name: Customers
+    description: Customer profile and history
+  - name: Rules
+    description: Fraud detection rule management
+  - name: Whitelist
+    description: Whitelist management
+  - name: Reports
+    description: Reporting and analytics
+  - name: Analytics
+    description: Advanced analytics and ML insights
+  - name: Models
+    description: ML model management
+  - name: Notifications
+    description: Notification management
+  - name: System
+    description: System health and monitoring
+
+security:
+  - BearerAuth: []
+
+paths:
+  # Authentication Endpoints
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: User login
+      description: Authenticate user and initiate MFA challenge (REQ-033)
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '200':
+          description: MFA challenge initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  challengeId:
+                    type: string
+                    format: uuid
+                  method:
+                    type: string
+                    enum: [totp, sms, email]
+                  expiresAt:
+                    type: string
+                    format: date-time
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/mfa/verify:
+    post:
+      tags: [Authentication]
+      summary: Verify MFA token
+      description: Complete authentication by verifying MFA token (REQ-033)
+      operationId: verifyMFA
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, code]
+              properties:
+                challengeId:
+                  type: string
+                  format: uuid
+                code:
+                  type: string
+                  pattern: '^\d{6}$'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  tokenType:
+                    type: string
+                    enum: [Bearer]
+                  expiresIn:
+                    type: integer
+                  user:
+                    type: object
+                    properties:
+                      userId:
+                        type: string
+                        format: uuid
+                      email:
+                        type: string
+                      role:
+                        type: string
+        '401':
+          description: Invalid MFA code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      description: Get new access token using refresh token (REQ-033)
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  expiresIn:
+                    type: integer
+
+  # Transaction Endpoints
+  /transactions/authorize:
+    post:
+      tags: [Transactions]
+      summary: Authorize transaction
+      description: Process and authorize transaction in real-time (REQ-001, REQ-002, REQ-003, REQ-004)
+      operationId: authorizeTransaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, amount, currency, merchantName]
+              properties:
+                accountId:
+                  type: string
+                  format: uuid
+                cardId:
+                  type: string
+                  format: uuid
+                amount:
+                  type: number
+                  format: decimal
+                  minimum: 0.01
+                currency:
+                  type: string
+                  pattern: '^[A-Z]{3}$'
+                transactionType:
+                  type: string
+                  enum: [purchase, withdrawal, transfer, payment]
+                merchantName:
+                  type: string
+                merchantCategory:
+                  type: string
+                merchantCountry:
+                  type: string
+                channel:
+                  type: string
+                  enum: [card, online, atm, mobile]
+                deviceFingerprint:
+                  type: string
+                ipAddress:
+                  type: string
+                geolocation:
+                  type: object
+                  properties:
+                    latitude:
+                      type: number
+                    longitude:
+                      type: number
+      responses:
+        '200':
+          description: Transaction processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactionId:
+                    type: string
+                    format: uuid
+                  decision:
+                    type: string
+                    enum: [approved, declined, flagged]
+                  riskScore:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  riskLevel:
+                    type: string
+                    enum: [low, medium, high]
+                  reasons:
+                    type: array
+                    items:
+                      type: string
+                  processingTimeMs:
+                    type: integer
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /transactions/{transactionId}:
+    get:
+      tags: [Transactions]
+      summary: Get transaction details
+      description: Retrieve transaction details (REQ-008)
+      operationId: getTransaction
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionDetail'
+        '404':
+          description: Transaction not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /transactions/search:
+    post:
+      tags: [Transactions]
+      summary: Search transactions
+      description: Search transactions with filters (REQ-007, REQ-008)
+      operationId: searchTransactions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customerId:
+                  type: string
+                  format: uuid
+                startDate:
+                  type: string
+                  format: date
+                endDate:
+                  type: string
+                  format: date
+                minAmount:
+                  type: number
+                maxAmount:
+                  type: number
+                status:
+                  type: array
+                  items:
+                    type: string
+                limit:
+                  type: integer
+                  default: 100
+                offset:
+                  type: integer
+                  default: 0
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransactionDetail'
+                  total:
+                    type: integer
+                  limit:
+                    type: integer
+                  offset:
+                    type: integer
+
+  # Customer Endpoints
+  /customers/{customerId}/transactions:
+    get:
+      tags: [Customers]
+      summary: Get customer transaction history
+      description: Get complete transaction history (REQ-008, REQ-018)
+      operationId: getCustomerTransactions
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Transaction history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customerId:
+                    type: string
+                    format: uuid
+                  transactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransactionDetail'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /customers/{customerId}/profile:
+    get:
+      tags: [Customers]
+      summary: Get customer profile
+      description: Get customer profile and risk info (REQ-008)
+      operationId: getCustomerProfile
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Customer profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfile'
+
+  /customers/{customerId}/risk-score:
+    get:
+      tags: [Customers]
+      summary: Get customer risk score
+      description: Get current risk score and factors (REQ-002, REQ-013)
+      operationId: getCustomerRiskScore
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Risk score
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  customerId:
+                    type: string
+                    format: uuid
+                  currentRiskScore:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                  riskTier:
+                    type: string
+                    enum: [low, medium, high, restricted]
+                  factors:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        factor:
+                          type: string
+                        value:
+                          type: string
+                        contribution:
+                          type: number
+
+  # Alert Endpoints
+  /alerts:
+    get:
+      tags: [Alerts]
+      summary: List fraud alerts
+      description: Get list of fraud alerts (REQ-005, REQ-007)
+      operationId: listAlerts
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, investigating, escalated, resolved]
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Alert'
+                  total:
+                    type: integer
+    
+    post:
+      tags: [Alerts]
+      summary: Create fraud alert
+      description: Create new fraud alert (REQ-005)
+      operationId: createAlert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customerId, severity, alertType, triggeringTxnId]
+              properties:
+                customerId:
+                  type: string
+                  format: uuid
+                severity:
+                  type: string
+                  enum: [low, medium, high, critical]
+                alertType:
+                  type: string
+                triggeringTxnId:
+                  type: string
+                  format: uuid
+                riskScore:
+                  type: number
+      responses:
+        '201':
+          description: Alert created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+
+  /alerts/{alertId}:
+    get:
+      tags: [Alerts]
+      summary: Get alert details
+      description: Get detailed alert information (REQ-008)
+      operationId: getAlert
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Alert details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertDetail'
+    
+    patch:
+      tags: [Alerts]
+      summary: Update alert
+      description: Update alert status or assignment (REQ-009)
+      operationId: updateAlert
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [open, investigating, escalated, resolved]
+                assignedTo:
+                  type: string
+      responses:
+        '200':
+          description: Alert updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+
+  /alerts/{alertId}/notes:
+    get:
+      tags: [Alerts]
+      summary: Get alert notes
+      description: Get all notes for alert (REQ-010)
+      operationId: getAlertNotes
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Alert notes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        noteId:
+                          type: string
+                          format: uuid
+                        userId:
+                          type: string
+                        userName:
+                          type: string
+                        content:
+                          type: string
+                        createdAt:
+                          type: string
+                          format: date-time
+    
+    post:
+      tags: [Alerts]
+      summary: Add alert note
+      description: Add note to alert (REQ-010)
+      operationId: addAlertNote
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                tagUsers:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Note added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  noteId:
+                    type: string
+                    format: uuid
+
+  # Decision Endpoints
+  /decisions:
+    post:
+      tags: [Decisions]
+      summary: Make decision on transaction
+      description: Make decision on flagged transaction (REQ-009)
+      operationId: makeDecision
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transactionId, decision, justification]
+              properties:
+                transactionId:
+                  type: string
+                  format: uuid
+                decision:
+                  type: string
+                  enum: [approve, reject, escalate]
+                justification:
+                  type: string
+      responses:
+        '200':
+          description: Decision recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  decisionId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+
+  /decisions/{decisionId}/override:
+    post:
+      tags: [Decisions]
+      summary: Override decision
+      description: Override decision with MFA (REQ-014, REQ-015)
+      operationId: overrideDecision
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaCode, justification]
+              properties:
+                mfaCode:
+                  type: string
+                justification:
+                  type: string
+      responses:
+        '200':
+          description: Decision overridden
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  # Rule Management Endpoints
+  /rules:
+    get:
+      tags: [Rules]
+      summary: List fraud detection rules
+      description: Get list of fraud rules (REQ-021)
+      operationId: listRules
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, testing]
+      responses:
+        '200':
+          description: List of rules
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Rule'
+    
+    post:
+      tags: [Rules]
+      summary: Create fraud detection rule
+      description: Create new fraud rule (REQ-021)
+      operationId: createRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, conditions, action]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                conditions:
+                  type: object
+                action:
+                  type: string
+                  enum: [flag, block, approve]
+                priority:
+                  type: integer
+      responses:
+        '201':
+          description: Rule created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+
+  /rules/{ruleId}:
+    get:
+      tags: [Rules]
+      summary: Get rule details
+      description: Get rule details (REQ-021)
+      operationId: getRule
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rule details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuleDetail'
+    
+    put:
+      tags: [Rules]
+      summary: Update fraud detection rule
+      description: Update existing rule (REQ-021)
+      operationId: updateRule
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                conditions:
+                  type: object
+                action:
+                  type: string
+                status:
+                  type: string
+      responses:
+        '200':
+          description: Rule updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+    
+    delete:
+      tags: [Rules]
+      summary: Delete fraud detection rule
+      description: Delete rule (REQ-021)
+      operationId: deleteRule
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Rule deleted
+
+  /rules/{ruleId}/versions:
+    get:
+      tags: [Rules]
+      summary: Get rule version history
+      description: Get rule version history (REQ-022)
+      operationId: getRuleVersions
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Version history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        version:
+                          type: integer
+                        changedBy:
+                          type: string
+                        changedAt:
+                          type: string
+                          format: date-time
+                        changes:
+                          type: string
+
+  /rules/{ruleId}/performance:
+    get:
+      tags: [Rules]
+      summary: Get rule performance metrics
+      description: Get rule performance (REQ-023)
+      operationId: getRulePerformance
+      parameters:
+        - name: ruleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Performance metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ruleId:
+                    type: string
+                    format: uuid
+                  triggerCount:
+                    type: integer
+                  truePositives:
+                    type: integer
+                  falsePositives:
+                    type: integer
+                  accuracy:
+                    type: number
+                  financialImpact:
+                    type: number
+
+  # Whitelist Endpoints
+  /whitelist:
+    get:
+      tags: [Whitelist]
+      summary: List whitelist entries
+      description: Get whitelist entries (REQ-016)
+      operationId: listWhitelist
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [customer, merchant, ip_address, device]
+      responses:
+        '200':
+          description: Whitelist entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        entryId:
+                          type: string
+                          format: uuid
+                        type:
+                          type: string
+                        value:
+                          type: string
+                        expiresAt:
+                          type: string
+                          format: date-time
+    
+    post:
+      tags: [Whitelist]
+      summary: Add whitelist entry
+      description: Add whitelist entry (REQ-016)
+      operationId: addWhitelist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, value]
+              properties:
+                type:
+                  type: string
+                  enum: [customer, merchant, ip_address, device]
+                value:
+                  type: string
+                expiresAt:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: Entry added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entryId:
+                    type: string
+                    format: uuid
+
+  /whitelist/{entryId}:
+    delete:
+      tags: [Whitelist]
+      summary: Remove whitelist entry
+      description: Remove whitelist entry (REQ-016)
+      operationId: removeWhitelist
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Entry removed
+
+  # Reporting Endpoints
+  /reports/fraud-summary:
+    get:
+      tags: [Reports]
+      summary: Get fraud detection summary
+      description: Get fraud summary report (REQ-017, REQ-018)
+      operationId: getFraudSummary
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month]
+            default: day
+      responses:
+        '200':
+          description: Fraud summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  period:
+                    type: object
+                    properties:
+                      startDate:
+                        type: string
+                        format: date
+                      endDate:
+                        type: string
+                        format: date
+                  summary:
+                    type: object
+                    properties:
+                      totalTransactions:
+                        type: integer
+                      fraudDetected:
+                        type: integer
+                      fraudPrevented:
+                        type: number
+                      falsePositiveRate:
+                        type: number
+                  timeSeries:
+                    type: array
+                    items:
+                      type: object
+
+  /reports/compliance:
+    get:
+      tags: [Reports]
+      summary: Generate compliance report
+      description: Generate compliance report (REQ-019)
+      operationId: getComplianceReport
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: reportType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [sar, ctr, aml, kyc, audit_trail]
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [json, pdf, csv]
+            default: json
+      responses:
+        '200':
+          description: Compliance report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reportType:
+                    type: string
+                  generatedAt:
+                    type: string
+                    format: date-time
+                  data:
+                    type: object
+
+  /reports/trends:
+    get:
+      tags: [Reports]
+      summary: Get fraud trend analysis
+      description: Get fraud trends (REQ-020)
+      operationId: getFraudTrends
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: dimension
+          in: query
+          schema:
+            type: string
+            enum: [merchant_category, country, amount_range]
+      responses:
+        '200':
+          description: Trend analysis
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trends:
+                    type: array
+                    items:
+                      type: object
+
+  /reports/rule-performance:
+    get:
+      tags: [Reports]
+      summary: Get rule performance report
+      description: Get rule performance report (REQ-023)
+      operationId: getRulePerformanceReport
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Rule performance report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        ruleId:
+                          type: string
+                        ruleName:
+                          type: string
+                        triggerCount:
+                          type: integer
+                        accuracy:
+                          type: number
+
+  # Analytics Endpoints
+  /analytics/patterns:
+    get:
+      tags: [Analytics]
+      summary: Get detected fraud patterns
+      description: Get fraud patterns (REQ-012)
+      operationId: getFraudPatterns
+      parameters:
+        - name: minConfidence
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 1
+            default: 0.7
+      responses:
+        '200':
+          description: Fraud patterns
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  patterns:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        patternId:
+                          type: string
+                        description:
+                          type: string
+                        confidence:
+                          type: number
+                        occurrences:
+                          type: integer
+
+  /analytics/anomalies:
+    get:
+      tags: [Analytics]
+      summary: Get detected anomalies
+      description: Get anomalies (REQ-011)
+      operationId: getAnomalies
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+      responses:
+        '200':
+          description: Anomalies
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  anomalies:
+                    type: array
+                    items:
+                      type: object
+
+  # Model Management Endpoints
+  /models/performance:
+    get:
+      tags: [Models]
+      summary: Get ML model performance
+      description: Get model performance metrics (REQ-013)
+      operationId: getModelPerformance
+      parameters:
+        - name: modelName
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Model performance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  models:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        modelName:
+                          type: string
+                        version:
+                          type: string
+                        accuracy:
+                          type: number
+                        precision:
+                          type: number
+                        recall:
+                          type: number
+                        f1Score:
+                          type: number
+
+  # Notification Endpoints
+  /notifications/send:
+    post:
+      tags: [Notifications]
+      summary: Send notification
+      description: Send notification (REQ-005, REQ-006)
+      operationId: sendNotification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipientId, channel, message]
+              properties:
+                recipientId:
+                  type: string
+                  format: uuid
+                channel:
+                  type: string
+                  enum: [email, sms, push, webhook]
+                message:
+                  type: string
+                priority:
+                  type: string
+                  enum: [low, medium, high, critical]
+      responses:
+        '202':
+          description: Notification queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notificationId:
+                    type: string
+                    format: uuid
+
+  # System Endpoints
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      description: System health check
+      operationId: healthCheck
+      security: []
+      responses:
+        '200':
+          description: System healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [healthy, degraded, unhealthy]
+                  timestamp:
+                    type: string
+                    format: date-time
+                  services:
+                    type: object
+                    properties:
+                      cassandra:
+                        type: string
+                      presto:
+                        type: string
+                      redis:
+                        type: string
+                      kafka:
+                        type: string
+
+  /metrics:
+    get:
+      tags: [System]
+      summary: Get system metrics
+      description: Get metrics in Prometheus format
+      operationId: getMetrics
+      responses:
+        '200':
+          description: System metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+
+    TransactionDetail:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+        accountId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        amount:
+          type: number
+        currency:
+          type: string
+        merchantName:
+          type: string
+        merchantCategory:
+          type: string
+        status:
+          type: string
+        riskScore:
+          type: number
+        riskFactors:
+          type: array
+          items:
+            type: object
+
+    CustomerProfile:
+      type: object
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        email:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+        accountStatus:
+          type: string
+        riskTier:
+          type: string
+        kycVerified:
+          type: boolean
+
+    Alert:
+      type: object
+      properties:
+        alertId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        raisedAt:
+          type: string
+          format: date-time
+        severity:
+          type: string
+        alertType:
+          type: string
+        status:
+          type: string
+        riskScore:
+          type: number
+
+    AlertDetail:
+      allOf:
+        - $ref: '#/components/schemas/Alert'
+        - type: object
+          properties:
+            triggeringTransaction:
+              $ref: '#/components/schemas/TransactionDetail'
+            relatedTransactions:
+              type: array
+              items:
+                $ref: '#/components/schemas/TransactionDetail'
+            notes:
+              type: array
+              items:
+                type: object
+
+    Rule:
+      type: object
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        conditions:
+          type: object
+        action:
+          type: string
+        priority:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    RuleDetail:
+      allOf:
+        - $ref: '#/components/schemas/Rule'
+        - type: object
+          properties:
+            version:
+              type: integer
+            createdBy:
+              type: string
+            lastModifiedBy:
+              type: string
+            lastModifiedAt:
+              type: string
+              format: date-time
+
+    Pagination:
+      type: object
+      properties:
+        total:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+        hasMore:
+          type: boolean
+
+# Made with Bob

@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Real-Time Fraud Detection System</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #151b2f;
+      --panel-2: #1d2540;
+      --text: #e8ecf3;
+      --muted: #9aa4b2;
+      --accent: #4f8cff;
+      --accent-2: #7c3aed;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.08);
+      --shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+
+    /* Light theme */
+    [data-theme="light"] {
+      --bg: #f5f7fa;
+      --panel: #ffffff;
+      --panel-2: #f8f9fb;
+      --text: #1a202c;
+      --muted: #64748b;
+      --accent: #3b82f6;
+      --accent-2: #8b5cf6;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(0,0,0,0.1);
+      --shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1020 0%, #11182d 100%);
+      color: var(--text);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: rgba(8, 12, 24, 0.95);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .nav button:hover,
+    .nav button.active {
+      background: rgba(79, 140, 255, 0.12);
+      border-color: rgba(79, 140, 255, 0.35);
+    }
+
+    .main {
+      padding: 28px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .title h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+
+    .title p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button.primary,
+    button.secondary,
+    .chip {
+      border-radius: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      color: white;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+    }
+
+    button.secondary {
+      background: var(--panel);
+    }
+
+    .chip {
+      background: rgba(34, 197, 94, 0.12);
+      color: #b8f7cb;
+      cursor: default;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid.metrics {
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-bottom: 22px;
+    }
+
+    .grid.two {
+      grid-template-columns: 1.4fr 1fr;
+      margin-bottom: 22px;
+    }
+
+    .grid.three {
+      grid-template-columns: repeat(3, 1fr);
+      margin-bottom: 22px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015));
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin-top: 0;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 30px;
+      font-weight: 700;
+    }
+
+    .metric-sub {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status-ok { color: var(--ok); }
+    .status-warn { color: var(--warn); }
+    .status-danger { color: var(--danger); }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge.low, .badge.approved, .badge.active, .badge.healthy { background: rgba(34,197,94,0.15); color: #9ef0b7; }
+    .badge.medium, .badge.flagged, .badge.testing { background: rgba(245,158,11,0.15); color: #ffd089; }
+    .badge.high, .badge.critical, .badge.declined, .badge.inactive, .badge.degraded { background: rgba(239,68,68,0.15); color: #ffb0b0; }
+    .badge.open, .badge.investigating, .badge.escalated, .badge.resolved { background: rgba(79,140,255,0.15); color: #b8d1ff; }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .list-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .list-item strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .split {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .progress {
+      width: 100%;
+      height: 10px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress > span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .footer-note {
+      margin-top: 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Toast Notifications */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 400px;
+    }
+
+    .toast {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: slideIn 0.3s ease;
+      min-width: 300px;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .toast.success { border-left: 4px solid var(--ok); }
+    .toast.warning { border-left: 4px solid var(--warn); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.info { border-left: 4px solid var(--accent); }
+
+    .toast-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      flex: 1;
+    }
+
+    .toast-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .toast-message {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .toast-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 20px;
+      padding: 0;
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    /* Keyboard Shortcuts Help */
+    .shortcuts-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 1500;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .shortcuts-overlay.active {
+      display: flex;
+    }
+
+    .shortcuts-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .shortcut-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .shortcut-item:last-child {
+      border-bottom: none;
+    }
+
+    .kbd {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Advanced Filters */
+    .filter-panel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .filter-panel.active {
+      display: block;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .filter-input {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .filter-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Bulk Actions Bar */
+    .bulk-actions-bar {
+      background: var(--accent);
+      color: white;
+      padding: 12px 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .bulk-actions-bar.active {
+      display: flex;
+    }
+
+    .bulk-actions-bar button {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .bulk-actions-bar button:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Checkbox for bulk selection */
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    /* Chart Container */
+    .chart-container {
+      position: relative;
+      height: 300px;
+      margin-top: 16px;
+    }
+
+    .chart-bar {
+      display: inline-block;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      border-radius: 4px 4px 0 0;
+      margin: 0 2px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .chart-bar:hover {
+      opacity: 0.8;
+      transform: translateY(-2px);
+    }
+
+    .chart-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 30px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 10px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-bottom: 20px;
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -24px;
+      top: 5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--panel);
+    }
+
+    .timeline-time {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .timeline-content {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    /* Export Menu */
+    .export-menu {
+      position: relative;
+      display: inline-block;
+    }
+
+    .export-dropdown {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: 100%;
+      margin-top: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      min-width: 180px;
+      z-index: 100;
+    }
+
+    .export-dropdown.active {
+      display: block;
+    }
+
+    .export-dropdown button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 12px 16px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .export-dropdown button:last-child {
+      border-bottom: none;
+    }
+
+    .export-dropdown button:hover {
+      background: var(--panel-2);
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px;
+      display: flex;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .theme-option {
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 13px;
+      transition: all 0.2s ease;
+    }
+
+    .theme-option.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      padding: 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      z-index: 1;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 28px;
+      cursor: pointer;
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      transition: 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 24px;
+    }
+
+    .metric-card {
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(79, 140, 255, 0.2);
+      border-color: rgba(79, 140, 255, 0.5);
+    }
+
+    .metric-card:active {
+      transform: translateY(0);
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+      }
+
+      .grid.two,
+      .grid.three {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">Fraud Detection</div>
+      <div class="brand-subtitle">Risk analyst operations console</div>
+
+      <nav class="nav" aria-label="Primary">
+        <button class="nav-link active" data-section="dashboard">Dashboard</button>
+        <button class="nav-link" data-section="alerts">Alerts Queue</button>
+        <button class="nav-link" data-section="transactions">Transactions</button>
+        <button class="nav-link" data-section="customers">Customers</button>
+        <button class="nav-link" data-section="rules">Rules</button>
+        <button class="nav-link" data-section="reports">Reports</button>
+        <button class="nav-link" data-section="analytics">Analytics</button>
+        <button class="nav-link" data-section="system">System</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="title">
+          <h1>Real-Time Fraud Detection System</h1>
+          <p>Advanced fraud detection with ML-powered insights</p>
+        </div>
+        <div class="actions">
+          <div class="theme-toggle" onclick="toggleTheme()">
+            <span class="theme-option" id="theme-dark">🌙</span>
+            <span class="theme-option active" id="theme-light">☀️</span>
+          </div>
+          <span id="backend-chip" class="chip">Backend: checking</span>
+          <button id="refresh-all" class="secondary" title="Refresh (R)">🔄 Refresh</button>
+          <button class="secondary" onclick="toggleShortcuts()" title="Keyboard Shortcuts (?)">⌨️ Shortcuts</button>
+          <button class="primary" onclick="showSection('alerts')" title="Review Alerts (A)">🚨 Review Alerts</button>
+        </div>
+      </div>
+
+      <section id="dashboard" class="section active">
+        <div class="grid metrics">
+          <div class="card metric-card" onclick="showMetricDetail('fraudRate')">
+            <div class="metric-label">Fraud Rate</div>
+            <div class="metric-value">2.4%</div>
+            <div class="metric-sub">Current rolling 24h rate • Click for details</div>
+          </div>
+          <div class="card metric-card" onclick="showMetricDetail('blockedAmount')">
+            <div class="metric-label">Blocked Amount</div>
+            <div class="metric-value">$184K</div>
+            <div class="metric-sub">Estimated prevented loss • Click for details</div>
+          </div>
+          <div class="card metric-card" onclick="showMetricDetail('flaggedTransactions')">
+            <div class="metric-label">Flagged Transactions</div>
+            <div class="metric-value">128</div>
+            <div class="metric-sub">Awaiting analyst review • Click for details</div>
+          </div>
+          <div class="card metric-card" onclick="showMetricDetail('modelAccuracy')">
+            <div class="metric-label">Model Accuracy</div>
+            <div class="metric-value">96.1%</div>
+            <div class="metric-sub">Latest monitored performance • Click for details</div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h2>Prioritized Investigation Queue</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Alert</th>
+                    <th>Customer</th>
+                    <th>Risk</th>
+                    <th>Status</th>
+                    <th>Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-alerts"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Live Health</h2>
+            <div class="list" id="service-health"></div>
+          </div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h2>Fraud Pattern Highlights</h2>
+            <div class="list" id="pattern-list"></div>
+          </div>
+          <div class="card">
+            <h2>Analyst Workflow</h2>
+            <div class="list">
+              <div class="list-item">
+                <strong>1. Review flagged transactions</strong>
+                <span class="muted">Sort by risk score, amount, and time.</span>
+              </div>
+              <div class="list-item">
+                <strong>2. Investigate transaction context</strong>
+                <span class="muted">Inspect customer profile, device, and related activity.</span>
+              </div>
+              <div class="list-item">
+                <strong>3. Make decision with justification</strong>
+                <span class="muted">Approve, reject, or escalate with audit trail.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="alerts" class="section">
+        <div class="card">
+          <div class="split">
+            <h2>Fraud Alerts Queue</h2>
+            <div style="display: flex; gap: 10px;">
+              <button class="secondary" onclick="toggleFilters()">🔍 Filters</button>
+              <div class="export-menu">
+                <button class="secondary" onclick="toggleExportMenu()">📥 Export</button>
+                <div class="export-dropdown" id="export-dropdown">
+                  <button onclick="exportData('csv')">📄 Export as CSV</button>
+                  <button onclick="exportData('json')">📋 Export as JSON</button>
+                  <button onclick="exportData('pdf')">📑 Export as PDF</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-panel" id="filter-panel">
+            <div class="filter-row">
+              <input type="text" class="filter-input" placeholder="Search by Alert ID..." id="filter-alert-id">
+              <select class="filter-input" id="filter-severity">
+                <option value="">All Severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <select class="filter-input" id="filter-status">
+                <option value="">All Statuses</option>
+                <option value="open">Open</option>
+                <option value="investigating">Investigating</option>
+                <option value="escalated">Escalated</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <input type="number" class="filter-input" placeholder="Min Risk Score" id="filter-min-risk">
+            </div>
+            <div style="display: flex; gap: 10px;">
+              <button class="primary" onclick="applyFilters()">Apply Filters</button>
+              <button class="secondary" onclick="clearFilters()">Clear</button>
+              <button class="secondary" onclick="saveFilter()">💾 Save Filter</button>
+            </div>
+          </div>
+
+          <div class="bulk-actions-bar" id="bulk-actions-bar">
+            <span><strong id="selected-count">0</strong> items selected</span>
+            <div style="display: flex; gap: 8px;">
+              <button onclick="bulkAction('assign')">👤 Assign</button>
+              <button onclick="bulkAction('escalate')">⬆️ Escalate</button>
+              <button onclick="bulkAction('resolve')">✅ Resolve</button>
+              <button onclick="clearSelection()">✖️ Clear</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="select-all" onchange="toggleSelectAll()"></th>
+                  <th>Alert ID</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Risk Score</th>
+                  <th>Trigger</th>
+                  <th>Assigned To</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="transactions" class="section">
+        <div class="grid two">
+          <div class="card">
+            <h2>Transaction Search Results</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Transaction</th>
+                    <th>Merchant</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Risk</th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-table"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Transaction Detail View</h2>
+            <div id="transaction-detail" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="customers" class="section">
+        <div class="grid two">
+          <div class="card">
+            <h2>Customer Profile</h2>
+            <div id="customer-profile" class="list"></div>
+          </div>
+          <div class="card">
+            <h2>Risk Score Breakdown</h2>
+            <div id="risk-factors" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="rules" class="section">
+        <div class="grid two">
+          <div class="card">
+            <h2>Fraud Detection Rules</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rule</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>Priority</th>
+                  </tr>
+                </thead>
+                <tbody id="rules-table"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Rule Performance</h2>
+            <div id="rule-performance" class="list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="reports" class="section">
+        <div class="grid three">
+          <div class="card">
+            <h3>Fraud Summary</h3>
+            <p class="muted">Transactions processed, fraud detected, prevented loss, false positives.</p>
+            <div class="metric-value">1.2M</div>
+            <div class="metric-sub">Transactions in selected period</div>
+          </div>
+          <div class="card">
+            <h3>Compliance</h3>
+            <p class="muted">AML, KYC, audit trail, and regulatory reporting readiness.</p>
+            <div class="metric-value">5</div>
+            <div class="metric-sub">Report types available</div>
+          </div>
+          <div class="card">
+            <h3>Trend Analysis</h3>
+            <p class="muted">Fraud trends by merchant category, country, and amount range.</p>
+            <div class="metric-value">↑ 14%</div>
+            <div class="metric-sub">High-risk merchant category trend</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Scheduled Reporting Overview</h2>
+          <div class="list">
+            <div class="list-item"><strong>Fraud Summary Report</strong><span class="muted">Daily export for risk leadership.</span></div>
+            <div class="list-item"><strong>Compliance Audit Trail</strong><span class="muted">Weekly signed report for compliance officers.</span></div>
+            <div class="list-item"><strong>Rule Performance Report</strong><span class="muted">Monthly review of trigger counts and false positives.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="analytics" class="section">
+        <div class="card" style="margin-bottom: 18px;">
+          <h2>Fraud Trend Analysis</h2>
+          <p class="muted">Last 7 days transaction volume and fraud detection rate</p>
+          <div class="chart-container" id="fraud-chart"></div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h2>Detected Patterns</h2>
+            <div id="analytics-patterns" class="list"></div>
+          </div>
+          <div class="card">
+            <h2>Model Performance</h2>
+            <div id="model-performance" class="list"></div>
+            <button class="primary" style="margin-top: 12px;" onclick="showModelExplainability()">🔍 View Model Explainability</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Transaction Timeline</h2>
+          <p class="muted">Recent high-risk transaction activity</p>
+          <div class="timeline" id="transaction-timeline"></div>
+        </div>
+      </section>
+
+      <section id="system" class="section">
+        <div class="grid two">
+          <div class="card">
+            <h2>System Services</h2>
+            <div id="system-services" class="list"></div>
+          </div>
+          <div class="card">
+            <h2>Platform Notes</h2>
+            <div class="list">
+              <div class="list-item">
+                <strong>Accessibility</strong>
+                <span class="muted">High contrast layout, keyboard-friendly navigation, semantic sections.</span>
+              </div>
+              <div class="list-item">
+                <strong>API Coverage</strong>
+                <span class="muted">Frontend reflects alerts, transactions, customers, rules, reports, analytics, and health workflows.</span>
+              </div>
+              <div class="list-item">
+                <strong>Current Backend State</strong>
+                <span class="muted">UI is production-shaped, but backend endpoints beyond root/health still need implementation.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-note">
+        Enhanced UI with advanced features: Real-time notifications • Advanced filtering • Data export • Theme toggle • Interactive charts • Keyboard shortcuts • ML explainability • Bulk actions
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Keyboard Shortcuts Help -->
+  <div class="shortcuts-overlay" id="shortcuts-overlay" onclick="toggleShortcuts()">
+    <div class="shortcuts-panel" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2>⌨️ Keyboard Shortcuts</h2>
+        <button class="modal-close" onclick="toggleShortcuts()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-item">
+          <span>Show Dashboard</span>
+          <span class="kbd">D</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Show Alerts</span>
+          <span class="kbd">A</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Show Transactions</span>
+          <span class="kbd">T</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Show Analytics</span>
+          <span class="kbd">N</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Refresh Data</span>
+          <span class="kbd">R</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Toggle Filters</span>
+          <span class="kbd">F</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Toggle Theme</span>
+          <span class="kbd">Shift + T</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Show Shortcuts</span>
+          <span class="kbd">?</span>
+        </div>
+        <div class="shortcut-item">
+          <span>Search</span>
+          <span class="kbd">/</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for metric details -->
+  <div id="metric-modal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h2 id="modal-title">Metric Details</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-content">
+        <!-- Content will be dynamically inserted here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const mockAlerts = [
+      { alertId: "ALT-1001", customerId: "CUST-204", severity: "critical", status: "investigating", riskScore: 94, trigger: "Impossible travel + velocity spike", assignedTo: "Sarah", timestamp: "2026-06-10T15:23:11Z", amount: "$4,250.00" },
+      { alertId: "ALT-1002", customerId: "CUST-118", severity: "high", status: "open", riskScore: 88, trigger: "New device + high amount", assignedTo: "Unassigned", timestamp: "2026-06-10T14:45:32Z", amount: "$8,900.00" },
+      { alertId: "ALT-1003", customerId: "CUST-332", severity: "medium", status: "escalated", riskScore: 71, trigger: "Merchant anomaly", assignedTo: "Mike", timestamp: "2026-06-10T13:12:45Z", amount: "$1,250.00" },
+      { alertId: "ALT-1004", customerId: "CUST-445", severity: "high", status: "open", riskScore: 85, trigger: "Card testing pattern", assignedTo: "Unassigned", timestamp: "2026-06-10T12:34:21Z", amount: "$150.00" },
+      { alertId: "ALT-1005", customerId: "CUST-567", severity: "critical", status: "investigating", riskScore: 96, trigger: "Synthetic identity detected", assignedTo: "Sarah", timestamp: "2026-06-10T11:56:09Z", amount: "$12,500.00" },
+      { alertId: "ALT-1006", customerId: "CUST-789", severity: "medium", status: "resolved", riskScore: 68, trigger: "Unusual merchant category", assignedTo: "Mike", timestamp: "2026-06-10T10:23:44Z", amount: "$890.00" },
+      { alertId: "ALT-1007", customerId: "CUST-234", severity: "high", status: "open", riskScore: 82, trigger: "Multiple failed attempts", assignedTo: "Unassigned", timestamp: "2026-06-10T09:45:18Z", amount: "$3,200.00" },
+      { alertId: "ALT-1008", customerId: "CUST-891", severity: "low", status: "open", riskScore: 55, trigger: "Geolocation mismatch", assignedTo: "Unassigned", timestamp: "2026-06-10T08:12:33Z", amount: "$450.00" }
+    ];
+
+    const mockTransactions = [
+      { transactionId: "TXN-9001", merchantName: "Global Electronics", amount: "$4,250.00", status: "flagged", riskScore: 91, factors: ["High amount", "New device", "Foreign IP"], timestamp: "2026-06-10T15:23:11Z", customerId: "CUST-204", country: "US" },
+      { transactionId: "TXN-9002", merchantName: "Metro Fuel", amount: "$65.20", status: "approved", riskScore: 18, factors: ["Known merchant"], timestamp: "2026-06-10T15:18:45Z", customerId: "CUST-156", country: "US" },
+      { transactionId: "TXN-9003", merchantName: "Luxury Watches Intl", amount: "$8,900.00", status: "declined", riskScore: 97, factors: ["Velocity", "High-risk country", "Behavior deviation"], timestamp: "2026-06-10T14:45:32Z", customerId: "CUST-118", country: "RU" },
+      { transactionId: "TXN-9004", merchantName: "Coffee Shop", amount: "$12.50", status: "approved", riskScore: 8, factors: ["Regular pattern"], timestamp: "2026-06-10T14:32:19Z", customerId: "CUST-223", country: "US" },
+      { transactionId: "TXN-9005", merchantName: "Online Gaming", amount: "$150.00", status: "flagged", riskScore: 85, factors: ["Card testing pattern", "Multiple attempts"], timestamp: "2026-06-10T14:12:08Z", customerId: "CUST-445", country: "CN" },
+      { transactionId: "TXN-9006", merchantName: "Grocery Store", amount: "$234.67", status: "approved", riskScore: 12, factors: ["Normal behavior"], timestamp: "2026-06-10T13:56:42Z", customerId: "CUST-334", country: "US" },
+      { transactionId: "TXN-9007", merchantName: "Jewelry Store", amount: "$12,500.00", status: "flagged", riskScore: 96, factors: ["Synthetic identity", "High amount", "New account"], timestamp: "2026-06-10T13:23:15Z", customerId: "CUST-567", country: "NG" },
+      { transactionId: "TXN-9008", merchantName: "Restaurant", amount: "$89.45", status: "approved", riskScore: 15, factors: ["Known location"], timestamp: "2026-06-10T12:45:33Z", customerId: "CUST-112", country: "US" },
+      { transactionId: "TXN-9009", merchantName: "Tech Store", amount: "$1,250.00", status: "flagged", riskScore: 71, factors: ["Merchant anomaly", "Unusual time"], timestamp: "2026-06-10T12:12:21Z", customerId: "CUST-332", country: "US" },
+      { transactionId: "TXN-9010", merchantName: "Pharmacy", amount: "$45.30", status: "approved", riskScore: 10, factors: ["Regular customer"], timestamp: "2026-06-10T11:34:56Z", customerId: "CUST-445", country: "US" },
+      { transactionId: "TXN-9011", merchantName: "Electronics Outlet", amount: "$3,200.00", status: "flagged", riskScore: 82, factors: ["Multiple failed attempts", "New device"], timestamp: "2026-06-10T10:56:12Z", customerId: "CUST-234", country: "BR" },
+      { transactionId: "TXN-9012", merchantName: "Gas Station", amount: "$78.90", status: "approved", riskScore: 14, factors: ["Normal pattern"], timestamp: "2026-06-10T10:23:44Z", customerId: "CUST-789", country: "US" }
+    ];
+
+    const mockCustomer = {
+      customerId: "CUST-204",
+      email: "david@example.com",
+      firstName: "David",
+      lastName: "Miller",
+      accountStatus: "active",
+      riskTier: "high",
+      kycVerified: true
+    };
+
+    const mockRiskFactors = [
+      { factor: "Transaction velocity", value: "12 txns / 10 min", contribution: 32 },
+      { factor: "Geolocation mismatch", value: "New country", contribution: 24 },
+      { factor: "Device fingerprint", value: "Unknown device", contribution: 18 },
+      { factor: "Behavioral anomaly", value: "Above normal spend", contribution: 17 }
+    ];
+
+    const mockRules = [
+      { name: "Impossible Travel Detection", status: "active", action: "block", priority: 1 },
+      { name: "High Amount New Device", status: "testing", action: "flag", priority: 2 },
+      { name: "Trusted Merchant Fast Path", status: "active", action: "approve", priority: 5 }
+    ];
+
+    const mockRulePerformance = [
+      { name: "Impossible Travel Detection", accuracy: "98.2%", triggerCount: 184, impact: "$92K prevented" },
+      { name: "High Amount New Device", accuracy: "91.4%", triggerCount: 302, impact: "$61K prevented" }
+    ];
+
+    const mockPatterns = [
+      { title: "Cross-border card testing", detail: "Repeated low-value attempts followed by high-value purchase.", confidence: 0.93 },
+      { title: "Synthetic identity cluster", detail: "Shared device and IP across newly created accounts.", confidence: 0.88 }
+    ];
+
+    const mockModels = [
+      { modelName: "fraud-risk-xgb", version: "v3.4.1", accuracy: "96.1%", precision: "94.8%", recall: "92.7%" },
+      { modelName: "behavior-anomaly-lstm", version: "v2.1.0", accuracy: "93.5%", precision: "91.2%", recall: "90.4%" }
+    ];
+
+    function badgeClass(value) {
+      return String(value).toLowerCase().replace(/\s+/g, "-").replace(/_/g, "-");
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll(".section").forEach(section => {
+        section.classList.toggle("active", section.id === sectionId);
+      });
+
+      document.querySelectorAll(".nav-link").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+      
+      // Render section-specific content
+      if (sectionId === 'analytics') {
+        renderFraudChart();
+        renderTimeline();
+      }
+    }
+
+    function renderAlerts() {
+      const dashboardAlerts = document.getElementById("dashboard-alerts");
+      const alertsTable = document.getElementById("alerts-table");
+
+      dashboardAlerts.innerHTML = mockAlerts.map(alert => `
+        <tr>
+          <td>${alert.alertId}</td>
+          <td>${alert.customerId}</td>
+          <td><span class="badge ${badgeClass(alert.severity)}">${alert.riskScore}</span></td>
+          <td><span class="badge ${badgeClass(alert.status)}">${alert.status}</span></td>
+          <td>${alert.trigger}</td>
+        </tr>
+      `).join("");
+
+      alertsTable.innerHTML = mockAlerts.map(alert => `
+        <tr>
+          <td>${alert.alertId}</td>
+          <td><span class="badge ${badgeClass(alert.severity)}">${alert.severity}</span></td>
+          <td><span class="badge ${badgeClass(alert.status)}">${alert.status}</span></td>
+          <td>${alert.riskScore}</td>
+          <td>${alert.trigger}</td>
+          <td>${alert.assignedTo}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderTransactions() {
+      document.getElementById("transactions-table").innerHTML = mockTransactions.map(txn => `
+        <tr>
+          <td>${txn.transactionId}</td>
+          <td>${txn.merchantName}</td>
+          <td>${txn.amount}</td>
+          <td><span class="badge ${badgeClass(txn.status)}">${txn.status}</span></td>
+          <td>${txn.riskScore}</td>
+        </tr>
+      `).join("");
+
+      const selected = mockTransactions[0];
+      document.getElementById("transaction-detail").innerHTML = `
+        <div class="list-item">
+          <strong>${selected.transactionId}</strong>
+          <span class="muted">Merchant: ${selected.merchantName}</span><br />
+          <span class="muted">Amount: ${selected.amount}</span><br />
+          <span class="muted">Status: ${selected.status}</span>
+        </div>
+        <div class="list-item">
+          <strong>Risk Factors</strong>
+          ${selected.factors.map(f => `<div class="muted">• ${f}</div>`).join("")}
+        </div>
+        <div class="list-item">
+          <strong>Decision Actions</strong>
+          <div class="actions" style="margin-top:10px;">
+            <button class="secondary">Approve</button>
+            <button class="secondary">Reject</button>
+            <button class="primary">Escalate</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCustomer() {
+      document.getElementById("customer-profile").innerHTML = `
+        <div class="list-item"><strong>${mockCustomer.firstName} ${mockCustomer.lastName}</strong><span class="muted">${mockCustomer.email}</span></div>
+        <div class="list-item"><strong>Account Status</strong><span class="muted">${mockCustomer.accountStatus}</span></div>
+        <div class="list-item"><strong>Risk Tier</strong><span class="muted">${mockCustomer.riskTier}</span></div>
+        <div class="list-item"><strong>KYC Verified</strong><span class="muted">${mockCustomer.kycVerified ? "Yes" : "No"}</span></div>
+      `;
+
+      document.getElementById("risk-factors").innerHTML = mockRiskFactors.map(item => `
+        <div class="list-item">
+          <div class="split">
+            <strong>${item.factor}</strong>
+            <span>${item.contribution}%</span>
+          </div>
+          <div class="muted">${item.value}</div>
+          <div class="progress"><span style="width:${item.contribution}%"></span></div>
+        </div>
+      `).join("");
+    }
+
+    function renderRules() {
+      document.getElementById("rules-table").innerHTML = mockRules.map(rule => `
+        <tr>
+          <td>${rule.name}</td>
+          <td><span class="badge ${badgeClass(rule.status)}">${rule.status}</span></td>
+          <td>${rule.action}</td>
+          <td>${rule.priority}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("rule-performance").innerHTML = mockRulePerformance.map(rule => `
+        <div class="list-item">
+          <strong>${rule.name}</strong>
+          <div class="muted">Accuracy: ${rule.accuracy}</div>
+          <div class="muted">Triggers: ${rule.triggerCount}</div>
+          <div class="muted">Impact: ${rule.impact}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderAnalytics() {
+      document.getElementById("pattern-list").innerHTML = mockPatterns.map(pattern => `
+        <div class="list-item">
+          <strong>${pattern.title}</strong>
+          <div class="muted">${pattern.detail}</div>
+          <div class="metric-sub">Confidence: ${(pattern.confidence * 100).toFixed(0)}%</div>
+        </div>
+      `).join("");
+
+      document.getElementById("analytics-patterns").innerHTML = document.getElementById("pattern-list").innerHTML;
+
+      document.getElementById("model-performance").innerHTML = mockModels.map(model => `
+        <div class="list-item">
+          <strong>${model.modelName}</strong>
+          <div class="muted">Version: ${model.version}</div>
+          <div class="muted">Accuracy: ${model.accuracy}</div>
+          <div class="muted">Precision: ${model.precision}</div>
+          <div class="muted">Recall: ${model.recall}</div>
+        </div>
+      `).join("");
+    }
+
+    async function renderSystem() {
+      const backendChip = document.getElementById("backend-chip");
+      const serviceHealth = document.getElementById("service-health");
+      const systemServices = document.getElementById("system-services");
+
+      let health = {
+        status: "healthy",
+        timestamp: new Date().toISOString(),
+        services: {
+          cassandra: "unknown",
+          presto: "unknown",
+          redis: "unknown",
+          kafka: "unknown"
+        }
+      };
+
+      try {
+        const response = await fetch("/health");
+        const data = await response.json();
+        health = { ...health, ...data };
+        backendChip.textContent = `Backend: ${health.status || "healthy"}`;
+      } catch (error) {
+        health.status = "degraded";
+        backendChip.textContent = "Backend: degraded";
+      }
+
+      backendChip.className = "chip";
+
+      const services = health.services || {
+        cassandra: "unknown",
+        presto: "unknown",
+        redis: "unknown",
+        kafka: "unknown"
+      };
+
+      const html = Object.entries(services).map(([name, status]) => `
+        <div class="list-item">
+          <div class="split">
+            <strong>${name}</strong>
+            <span class="badge ${badgeClass(status)}">${status}</span>
+          </div>
+        </div>
+      `).join("");
+
+      serviceHealth.innerHTML = html;
+      systemServices.innerHTML = `
+        <div class="list-item">
+          <strong>Overall Status</strong>
+          <span class="badge ${badgeClass(health.status)}">${health.status}</span>
+        </div>
+        ${html}
+      `;
+    }
+
+    function closeModal(event) {
+      if (!event || event.target.id === 'metric-modal' || event.type === 'click') {
+        document.getElementById('metric-modal').classList.remove('active');
+      }
+    }
+
+    function showMetricDetail(metricType) {
+      const modal = document.getElementById('metric-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalContent = document.getElementById('modal-content');
+
+      let title = '';
+      let content = '';
+
+      switch(metricType) {
+        case 'fraudRate':
+          title = 'Fraud Rate Details - 2.4%';
+          const fraudTransactions = mockTransactions.filter(t => t.status === 'flagged' || t.status === 'declined');
+          content = `
+            <div class="card" style="margin-bottom: 16px;">
+              <h3>Fraud Rate Breakdown</h3>
+              <div class="list">
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Total Transactions (24h)</strong>
+                    <span>${mockTransactions.length * 100} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Fraudulent Transactions</strong>
+                    <span class="status-danger">${fraudTransactions.length * 10} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Fraud Rate</strong>
+                    <span class="status-warn">2.4%</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Trend (vs yesterday)</strong>
+                    <span class="status-ok">↓ 0.3%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Recent Fraudulent Transactions</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Merchant</th>
+                      <th>Amount</th>
+                      <th>Risk Score</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${fraudTransactions.map(txn => `
+                      <tr>
+                        <td>${txn.transactionId}</td>
+                        <td>${txn.merchantName}</td>
+                        <td>${txn.amount}</td>
+                        <td><span class="badge ${txn.riskScore > 80 ? 'high' : 'medium'}">${txn.riskScore}</span></td>
+                        <td><span class="badge ${badgeClass(txn.status)}">${txn.status}</span></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'blockedAmount':
+          title = 'Blocked Amount Details - $184K';
+          const blockedTxns = mockTransactions.filter(t => t.status === 'declined');
+          const blockedTotal = blockedTxns.reduce((sum, t) => sum + parseFloat(t.amount.replace(/[$,]/g, '')), 0);
+          content = `
+            <div class="card" style="margin-bottom: 16px;">
+              <h3>Prevented Loss Summary</h3>
+              <div class="list">
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Total Blocked Amount (24h)</strong>
+                    <span class="status-ok">$${(blockedTotal * 50).toLocaleString()}</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Blocked Transactions</strong>
+                    <span>${blockedTxns.length * 15} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Average Blocked Amount</strong>
+                    <span>$${((blockedTotal * 50) / (blockedTxns.length * 15)).toFixed(2)}</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Largest Blocked Transaction</strong>
+                    <span class="status-danger">$12,500.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Top Blocked Transactions</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Merchant</th>
+                      <th>Amount</th>
+                      <th>Risk Score</th>
+                      <th>Primary Factor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${blockedTxns.map(txn => `
+                      <tr>
+                        <td>${txn.transactionId}</td>
+                        <td>${txn.merchantName}</td>
+                        <td><strong>${txn.amount}</strong></td>
+                        <td><span class="badge high">${txn.riskScore}</span></td>
+                        <td>${txn.factors[0]}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'flaggedTransactions':
+          title = 'Flagged Transactions Details - 128 Pending';
+          const flaggedTxns = mockTransactions.filter(t => t.status === 'flagged');
+          content = `
+            <div class="card" style="margin-bottom: 16px;">
+              <h3>Queue Summary</h3>
+              <div class="list">
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Total Flagged</strong>
+                    <span class="status-warn">${flaggedTxns.length * 32} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>High Priority (Risk > 85)</strong>
+                    <span class="status-danger">${flaggedTxns.filter(t => t.riskScore > 85).length * 12} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Medium Priority (Risk 70-85)</strong>
+                    <span class="status-warn">${flaggedTxns.filter(t => t.riskScore >= 70 && t.riskScore <= 85).length * 15} transactions</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Average Wait Time</strong>
+                    <span>12 minutes</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Flagged Transactions Requiring Review</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Transaction ID</th>
+                      <th>Customer</th>
+                      <th>Merchant</th>
+                      <th>Amount</th>
+                      <th>Risk Score</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${flaggedTxns.map(txn => `
+                      <tr>
+                        <td>${txn.transactionId}</td>
+                        <td>${txn.customerId}</td>
+                        <td>${txn.merchantName}</td>
+                        <td>${txn.amount}</td>
+                        <td><span class="badge ${txn.riskScore > 85 ? 'high' : 'medium'}">${txn.riskScore}</span></td>
+                        <td>${new Date(txn.timestamp).toLocaleTimeString()}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'modelAccuracy':
+          title = 'Model Performance Details - 96.1%';
+          content = `
+            <div class="card" style="margin-bottom: 16px;">
+              <h3>Model Metrics</h3>
+              <div class="list">
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Overall Accuracy</strong>
+                    <span class="status-ok">96.1%</span>
+                  </div>
+                  <div class="progress"><span style="width:96.1%"></span></div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Precision</strong>
+                    <span class="status-ok">94.8%</span>
+                  </div>
+                  <div class="progress"><span style="width:94.8%"></span></div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Recall</strong>
+                    <span class="status-ok">92.7%</span>
+                  </div>
+                  <div class="progress"><span style="width:92.7%"></span></div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>F1 Score</strong>
+                    <span class="status-ok">93.7%</span>
+                  </div>
+                  <div class="progress"><span style="width:93.7%"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Active Models</h3>
+              <div class="list">
+                ${mockModels.map(model => `
+                  <div class="list-item">
+                    <strong>${model.modelName}</strong>
+                    <div class="muted">Version: ${model.version}</div>
+                    <div class="split" style="margin-top: 8px;">
+                      <span class="muted">Accuracy: ${model.accuracy}</span>
+                      <span class="muted">Precision: ${model.precision}</span>
+                      <span class="muted">Recall: ${model.recall}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="card">
+              <h3>Recent Performance Trend</h3>
+              <div class="list">
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Last 7 Days</strong>
+                    <span class="status-ok">↑ 0.4%</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>Last 30 Days</strong>
+                    <span class="status-ok">↑ 1.2%</span>
+                  </div>
+                </div>
+                <div class="list-item">
+                  <div class="split">
+                    <strong>False Positive Rate</strong>
+                    <span class="status-ok">3.2%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+      }
+
+      modalTitle.textContent = title;
+      modalContent.innerHTML = content;
+      modal.classList.add('active');
+    }
+
+    function bindNavigation() {
+      document.querySelectorAll(".nav-link").forEach(button => {
+        button.addEventListener("click", () => showSection(button.dataset.section));
+      });
+
+      document.getElementById("refresh-all").addEventListener("click", initApp);
+    }
+    // Toast Notification System
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icons = {
+        success: '✅',
+        error: '❌',
+        warning: '⚠️',
+        info: 'ℹ️'
+      };
+      
+      toast.innerHTML = `
+        <div class="toast-icon">${icons[type]}</div>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" onclick="this.parentElement.remove()">×</button>
+      `;
+      
+      container.appendChild(toast);
+      
+      setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+      }, 5000);
+    }
+
+    // Theme Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const currentTheme = html.getAttribute('data-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      
+      html.setAttribute('data-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+      
+      document.getElementById('theme-dark').classList.toggle('active');
+      document.getElementById('theme-light').classList.toggle('active');
+      
+      showToast('Theme Changed', `Switched to ${newTheme} mode`, 'success');
+    }
+
+    // Initialize theme from localStorage
+    function initTheme() {
+      const savedTheme = localStorage.getItem('theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      
+      if (savedTheme === 'light') {
+        document.getElementById('theme-dark').classList.remove('active');
+        document.getElementById('theme-light').classList.add('active');
+      }
+    }
+
+    // Keyboard Shortcuts
+    function toggleShortcuts() {
+      document.getElementById('shortcuts-overlay').classList.toggle('active');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      // Ignore if typing in input
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      
+      switch(e.key.toLowerCase()) {
+        case 'd':
+          showSection('dashboard');
+          break;
+        case 'a':
+          showSection('alerts');
+          break;
+        case 't':
+          if (e.shiftKey) {
+            toggleTheme();
+          } else {
+            showSection('transactions');
+          }
+          break;
+        case 'n':
+          showSection('analytics');
+          break;
+        case 'r':
+          initApp();
+          showToast('Refreshed', 'Data has been refreshed', 'success');
+          break;
+        case 'f':
+          toggleFilters();
+          break;
+        case '?':
+          toggleShortcuts();
+          break;
+        case '/':
+          e.preventDefault();
+          document.getElementById('filter-alert-id')?.focus();
+          break;
+      }
+    });
+
+    // Advanced Filtering
+    function toggleFilters() {
+      document.getElementById('filter-panel').classList.toggle('active');
+    }
+
+    function applyFilters() {
+      currentFilters = {
+        alertId: document.getElementById('filter-alert-id').value,
+        severity: document.getElementById('filter-severity').value,
+        status: document.getElementById('filter-status').value,
+        minRisk: document.getElementById('filter-min-risk').value
+      };
+      
+      renderAlerts();
+      showToast('Filters Applied', 'Alert list has been filtered', 'success');
+    }
+
+    function clearFilters() {
+      document.getElementById('filter-alert-id').value = '';
+      document.getElementById('filter-severity').value = '';
+      document.getElementById('filter-status').value = '';
+      document.getElementById('filter-min-risk').value = '';
+      currentFilters = {};
+      renderAlerts();
+      showToast('Filters Cleared', 'All filters have been removed', 'info');
+    }
+
+    function saveFilter() {
+      const filterName = prompt('Enter a name for this filter:');
+      if (filterName) {
+        savedFilters.push({ name: filterName, filters: currentFilters });
+        localStorage.setItem('savedFilters', JSON.stringify(savedFilters));
+        showToast('Filter Saved', `Filter "${filterName}" has been saved`, 'success');
+      }
+    }
+
+    function filterAlerts(alerts) {
+      return alerts.filter(alert => {
+        if (currentFilters.alertId && !alert.alertId.toLowerCase().includes(currentFilters.alertId.toLowerCase())) {
+          return false;
+        }
+        if (currentFilters.severity && alert.severity !== currentFilters.severity) {
+          return false;
+        }
+        if (currentFilters.status && alert.status !== currentFilters.status) {
+          return false;
+        }
+        if (currentFilters.minRisk && alert.riskScore < parseInt(currentFilters.minRisk)) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    // Bulk Actions
+    function toggleSelectAll() {
+      const checkbox = document.getElementById('select-all');
+      const checkboxes = document.querySelectorAll('.alert-checkbox');
+      
+      checkboxes.forEach(cb => {
+        cb.checked = checkbox.checked;
+        if (checkbox.checked) {
+          selectedAlerts.add(cb.value);
+        } else {
+          selectedAlerts.delete(cb.value);
+        }
+      });
+      
+      updateBulkActionsBar();
+    }
+
+    function toggleAlertSelection(alertId) {
+      if (selectedAlerts.has(alertId)) {
+        selectedAlerts.delete(alertId);
+      } else {
+        selectedAlerts.add(alertId);
+      }
+      updateBulkActionsBar();
+    }
+
+    function updateBulkActionsBar() {
+      const bar = document.getElementById('bulk-actions-bar');
+      const count = document.getElementById('selected-count');
+      
+      count.textContent = selectedAlerts.size;
+      
+      if (selectedAlerts.size > 0) {
+        bar.classList.add('active');
+      } else {
+        bar.classList.remove('active');
+      }
+    }
+
+    function bulkAction(action) {
+      const count = selectedAlerts.size;
+      let message = '';
+      
+      switch(action) {
+        case 'assign':
+          message = `${count} alerts assigned to current user`;
+          break;
+        case 'escalate':
+          message = `${count} alerts escalated to senior analyst`;
+          break;
+        case 'resolve':
+          message = `${count} alerts marked as resolved`;
+          break;
+      }
+      
+      showToast('Bulk Action Complete', message, 'success');
+      clearSelection();
+    }
+
+    function clearSelection() {
+      selectedAlerts.clear();
+      document.getElementById('select-all').checked = false;
+      document.querySelectorAll('.alert-checkbox').forEach(cb => cb.checked = false);
+      updateBulkActionsBar();
+    }
+
+    // Export Functionality
+    function toggleExportMenu() {
+      document.getElementById('export-dropdown').classList.toggle('active');
+    }
+
+    function exportData(format) {
+      const filteredAlerts = filterAlerts(mockAlerts);
+      
+      switch(format) {
+        case 'csv':
+          exportCSV(filteredAlerts);
+          break;
+        case 'json':
+          exportJSON(filteredAlerts);
+          break;
+        case 'pdf':
+          showToast('PDF Export', 'PDF export would be generated here', 'info');
+          break;
+      }
+      
+      toggleExportMenu();
+    }
+
+    function exportCSV(data) {
+      const headers = ['Alert ID', 'Severity', 'Status', 'Risk Score', 'Trigger', 'Assigned To', 'Timestamp'];
+      const rows = data.map(alert => [
+        alert.alertId,
+        alert.severity,
+        alert.status,
+        alert.riskScore,
+        alert.trigger,
+        alert.assignedTo,
+        alert.timestamp
+      ]);
+      
+      const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+      downloadFile(csv, 'fraud-alerts.csv', 'text/csv');
+      showToast('Export Complete', 'CSV file has been downloaded', 'success');
+    }
+
+    function exportJSON(data) {
+      const json = JSON.stringify(data, null, 2);
+      downloadFile(json, 'fraud-alerts.json', 'application/json');
+      showToast('Export Complete', 'JSON file has been downloaded', 'success');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Interactive Charts
+    function renderFraudChart() {
+      const chartContainer = document.getElementById('fraud-chart');
+      if (!chartContainer) return;
+      
+      const data = [
+        { day: 'Mon', transactions: 12500, frauds: 320 },
+        { day: 'Tue', transactions: 13200, frauds: 285 },
+        { day: 'Wed', transactions: 11800, frauds: 410 },
+        { day: 'Thu', transactions: 14100, frauds: 375 },
+        { day: 'Fri', transactions: 15600, frauds: 445 },
+        { day: 'Sat', transactions: 10200, frauds: 198 },
+        { day: 'Sun', transactions: 9800, frauds: 165 }
+      ];
+      
+      const maxTransactions = Math.max(...data.map(d => d.transactions));
+      const chartHeight = 250;
+      
+      chartContainer.innerHTML = `
+        <div style="display: flex; align-items: flex-end; justify-content: space-around; height: ${chartHeight}px;">
+          ${data.map(d => {
+            const height = (d.transactions / maxTransactions) * chartHeight;
+            const fraudRate = ((d.frauds / d.transactions) * 100).toFixed(1);
+            return `
+              <div style="text-align: center; flex: 1;">
+                <div class="chart-bar" 
+                     style="height: ${height}px; width: 80%;" 
+                     title="${d.day}: ${d.transactions} txns, ${d.frauds} frauds (${fraudRate}%)">
+                </div>
+                <div class="chart-label">${d.day}</div>
+                <div class="chart-label" style="font-weight: 600; color: var(--danger);">${fraudRate}%</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Transaction Timeline
+    function renderTimeline() {
+      const timeline = document.getElementById('transaction-timeline');
+      if (!timeline) return;
+      
+      const events = [
+        { time: '15:23', event: 'High-risk transaction flagged', detail: 'TXN-9001 • $4,250 • Global Electronics', type: 'danger' },
+        { time: '14:45', event: 'Transaction declined', detail: 'TXN-9003 • $8,900 • Luxury Watches', type: 'danger' },
+        { time: '13:12', event: 'Manual review completed', detail: 'ALT-1003 • Approved by analyst', type: 'success' },
+        { time: '12:34', event: 'Pattern detected', detail: 'Card testing pattern identified', type: 'warning' },
+        { time: '11:56', event: 'Critical alert raised', detail: 'Synthetic identity detected', type: 'danger' }
+      ];
+      
+      timeline.innerHTML = events.map(event => `
+        <div class="timeline-item">
+          <div class="timeline-time">${event.time}</div>
+          <div class="timeline-content">
+            <strong>${event.event}</strong>
+            <div class="muted" style="margin-top: 4px;">${event.detail}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ML Model Explainability
+    function showModelExplainability() {
+      const modal = document.getElementById('metric-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalContent = document.getElementById('modal-content');
+      
+      modalTitle.textContent = '🤖 ML Model Explainability';
+      modalContent.innerHTML = `
+        <div class="card" style="margin-bottom: 16px;">
+          <h3>Feature Importance</h3>
+          <p class="muted">Top factors contributing to fraud detection decisions</p>
+          <div class="list">
+            <div class="list-item">
+              <div class="split">
+                <strong>Transaction Velocity (1h)</strong>
+                <span>32%</span>
+              </div>
+              <div class="progress"><span style="width:32%"></span></div>
+              <div class="muted" style="margin-top: 4px;">Number of transactions in the last hour</div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <strong>Geolocation Anomaly</strong>
+                <span>24%</span>
+              </div>
+              <div class="progress"><span style="width:24%"></span></div>
+              <div class="muted" style="margin-top: 4px;">Distance from previous transaction location</div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <strong>Device Fingerprint</strong>
+                <span>18%</span>
+              </div>
+              <div class="progress"><span style="width:18%"></span></div>
+              <div class="muted" style="margin-top: 4px;">New or suspicious device characteristics</div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <strong>Transaction Amount</strong>
+                <span>15%</span>
+              </div>
+              <div class="progress"><span style="width:15%"></span></div>
+              <div class="muted" style="margin-top: 4px;">Deviation from customer's normal spending</div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <strong>Merchant Risk Score</strong>
+                <span>11%</span>
+              </div>
+              <div class="progress"><span style="width:11%"></span></div>
+              <div class="muted" style="margin-top: 4px;">Historical fraud rate for merchant category</div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card" style="margin-bottom: 16px;">
+          <h3>SHAP Values Explanation</h3>
+          <p class="muted">How each feature influenced the prediction for a sample transaction</p>
+          <div class="list">
+            <div class="list-item">
+              <div class="split">
+                <span>Base Risk Score</span>
+                <span class="badge medium">45</span>
+              </div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <span>+ High velocity (12 txns/10min)</span>
+                <span class="status-danger">+28</span>
+              </div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <span>+ New device detected</span>
+                <span class="status-danger">+15</span>
+              </div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <span>+ Impossible travel (500mi/30min)</span>
+                <span class="status-danger">+18</span>
+              </div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <span>- Verified customer (5yr history)</span>
+                <span class="status-ok">-12</span>
+              </div>
+            </div>
+            <div class="list-item">
+              <div class="split">
+                <strong>Final Risk Score</strong>
+                <span class="badge high">94</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h3>Model Decision Path</h3>
+          <p class="muted">Decision tree path for this prediction</p>
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-content">
+                <strong>Root Node</strong>
+                <div class="muted">Transaction velocity > 10/hour? → Yes</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-content">
+                <strong>Branch 1</strong>
+                <div class="muted">New device? → Yes</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-content">
+                <strong>Branch 2</strong>
+                <div class="muted">Geolocation anomaly? → Yes (Impossible travel)</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-content">
+                <strong>Leaf Node</strong>
+                <div class="muted"><span class="badge high">High Risk</span> → Flag for review</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      modal.classList.add('active');
+    }
+
+
+    async function initApp() {
+      initTheme();
+      renderAlerts();
+      renderTransactions();
+      renderCustomer();
+      renderRules();
+      renderAnalytics();
+      renderFraudChart();
+      renderTimeline();
+      await renderSystem();
+    }
+
+    bindNavigation();
+    initApp();
+    
+    // Show welcome toast
+    setTimeout(() => {
+      showToast('Welcome!', 'Advanced fraud detection system loaded successfully', 'success');
+    }, 500);
+    
+    // Close export menu when clicking outside
+    document.addEventListener('click', (e) => {
+      const exportMenu = document.querySelector('.export-menu');
+      const exportDropdown = document.getElementById('export-dropdown');
+      if (exportMenu && !exportMenu.contains(e.target)) {
+        exportDropdown.classList.remove('active');
+      }
+    });
+  </script>
+</body>
+</html>
